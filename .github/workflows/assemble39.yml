@@ -1,0 +1,4 @@
+name: assemble39
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs: {a: {runs-on: ubuntu-latest, env: {GH_TOKEN: "${{ github.token }}"}, steps: [{run: "set -e; mkdir w; cd w; gh release download v3.9 --repo $GITHUB_REPOSITORY --pattern '*ps39.part*'; for i in 1 2 3 4 5 6 7; do cat *ps39.part$i >> PoemStudio-3.9.apk; done; ls -l; echo aeabcff520ff391adbd925606d133644  PoemStudio-3.9.apk | md5sum -c -; gh release upload v3.9 PoemStudio-3.9.apk --repo $GITHUB_REPOSITORY; for a in $(gh release view v3.9 --repo $GITHUB_REPOSITORY --json assets -q '.assets[].name' | grep ps39.part); do gh release delete-asset v3.9 $a -y --repo $GITHUB_REPOSITORY; done"}]}}
