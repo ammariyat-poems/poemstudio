@@ -1,0 +1,26 @@
+name: assemble311
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: assemble apk from parts
+        run: |
+          set -e
+          mkdir w && cd w
+          gh release download v3.11 --repo "$GITHUB_REPOSITORY" --pattern '*ps311.part*'
+          ls -l
+          rm -f PoemStudio-3.11.apk
+          for n in $(seq -w 1 17); do
+            f=$(ls *ps311.part$n 2>/dev/null | head -1)
+            if [ -z "$f" ]; then echo "missing part $n"; exit 1; fi
+            cat "$f" >> PoemStudio-3.11.apk
+          done
+          ls -l PoemStudio-3.11.apk
+          md5sum PoemStudio-3.11.apk
+          gh release upload v3.11 PoemStudio-3.11.apk --repo "$GITHUB_REPOSITORY" --clobber
