@@ -1,26 +1,30 @@
-name: assemble311
+name: assemble312
 on:
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  a:
+  assemble:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: assemble apk from parts
+      - name: download parts
         run: |
-          set -e
-          mkdir w && cd w
-          gh release download v3.11 --repo "$GITHUB_REPOSITORY" --pattern '*ps311.part*'
-          ls -l
-          rm -f PoemStudio-3.11.apk
-          for n in $(seq -w 1 17); do
-            f=$(ls *ps311.part$n 2>/dev/null | head -1)
-            if [ -z "$f" ]; then echo "missing part $n"; exit 1; fi
-            cat "$f" >> PoemStudio-3.11.apk
-          done
-          ls -l PoemStudio-3.11.apk
-          md5sum PoemStudio-3.11.apk
-          gh release upload v3.11 PoemStudio-3.11.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release download v3.12 -D parts -R "$GITHUB_REPOSITORY"
+          ls -1 parts
+      - name: join and verify
+        run: |
+          cd parts
+          ls -1 | grep -E 'part[0-9]+$' | sort -t- -k1,1n | while read f; do cat "$f"; done > ../PoemStudio-3.12.apk
+          cd ..
+          ls -l PoemStudio-3.12.apk
+          md5sum PoemStudio-3.12.apk
+          test "$(md5sum PoemStudio-3.12.apk | cut -d' ' -f1)" = "23ffa35f292a852c32e4a777bc7ab399"
+          echo "MD5_OK"
+      - name: upload apk
+        run: gh release upload v3.12 PoemStudio-3.12.apk --clobber -R "$GITHUB_REPOSITORY"
+      - name: remove parts
+        run: |
+          cd parts
+          ls -1 | grep -E 'part[0-9]+$' | while read n; do gh release delete-asset v3.12 "$n" -y -R "$GITHUB_REPOSITORY" || true; done
